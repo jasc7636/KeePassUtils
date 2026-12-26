@@ -106,7 +106,7 @@ chmod 700 ~/.local/bin/keepass-restic ~/.local/bin/keepass-backup
 ```
 9. Create and start the backup service
 ```bash
-cp -r merge/services/* ~/.config/systemd/user
+cp -r backup/services/* ~/.config/systemd/user
 
 systemctl --user daemon-reload
 systemctl --user enable --now keepass-backup.timer
