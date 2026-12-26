@@ -1,0 +1,7 @@
+[Unit]
+Description=Tell the user about KeePass conflict copies
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/keepass-conflict-check

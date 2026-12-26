@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Shows a message when a new conflict copy arrives. Needs no password.
+set -euo pipefail
+shopt -s nullglob
+
+seen="$HOME/.local/state/keepass/seen-conflicts"
+conflicts=("$HOME/sync/keepass/Passwords".sync-conflict-*.kdbx)
+(( ${#conflicts[@]} > 0 )) || exit 0
+
+list="$(printf '%s\n' "${conflicts[@]}")"
+[[ -f "$seen" && "$(cat "$seen")" == "$list" ]] && exit 0
+notify-send --app-name="KeePass" "KeePass" \
+  "Two versions of your passwords need a merge. Open KeePassXC from the app menu."
+printf '%s\n' "$list" > "$seen"

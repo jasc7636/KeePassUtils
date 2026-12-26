@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the KeePass folder for conflict copies
+
+[Path]
+PathChanged=%h/sync/keepass
+
+[Install]
+WantedBy=default.target

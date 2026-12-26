@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Asks for the master password, merges conflict copies, opens KeePassXC.
+set -euo pipefail
+shopt -s nullglob
+
+db="$HOME/sync/keepass/Passwords.kdbx"
+
+# Open any other database in the normal way.
+if [[ $# -gt 0 && "$(realpath -- "$1")" != "$(realpath -- "$db")" ]]; then
+  exec keepassxc "$@"
+fi
+
+running=no
+if pgrep -u "$UID" -x keepassxc >/dev/null; then running=yes; fi
+conflicts=("${db%.kdbx}".sync-conflict-*.kdbx)
+
+# KeePassXC is open and there is nothing to merge: show the window.
+if [[ $running == yes && ${#conflicts[@]} -eq 0 ]]; then
+  exec keepassxc "$db"
+fi
+
+text="Master password for KeePass:"
+while true; do
+  password="$(zenity --entry --hide-text --title="KeePass" --text="$text")" || exit 0
+  if printf '%s\n' "$password" | keepassxc-cli db-info -q "$db" >/dev/null 2>&1; then
+    break
+  fi
+  text="That did not work. Try again:"
+done
+
+# Open KeePassXC even if the merge fails.
+if (( ${#conflicts[@]} > 0 )); then
+  printf '%s\n' "$password" | "$HOME/.local/bin/keepass-merge" || true
+fi
+
+if [[ $running == yes ]]; then
+  exec keepassxc "$db"
+fi
+exec keepassxc --pw-stdin "$db" < <(printf '%s\n' "$password")

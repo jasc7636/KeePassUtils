@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Merges Syncthing conflict copies into the KeePass database.
+# Reads the master password from standard input. Started by keepass-start.
+set -euo pipefail
+shopt -s nullglob
+umask 077
+
+db="$HOME/sync/keepass/Passwords.kdbx"
+archive="$HOME/backups/keepass/conflicts"
+state="$HOME/.local/state/keepass"
+work=""
+
+notify() {
+  echo "$1"
+  notify-send --app-name="KeePass" "KeePass merge" "$1" || true
+}
+
+finish() {
+  local status=$?
+  if [[ -n "$work" ]]; then rm -rf -- "$work"; fi
+  if (( status != 0 )); then
+    notify "A merge did not work. The conflict copy is still there."
+  fi
+}
+trap finish EXIT
+
+mkdir -p "$archive" "$state"
+exec 9>"$state/merge.lock"
+flock -n 9 || exit 0
+
+conflicts=("${db%.kdbx}".sync-conflict-*.kdbx)
+(( ${#conflicts[@]} > 0 )) || exit 0
+
+# Give Syncthing time to finish writing.
+sleep 2
+
+[[ -s "$db" ]] || { echo "Database is missing: $db"; exit 1; }
+IFS= read -r password || { echo "No password received."; exit 1; }
+
+for conflict in "${conflicts[@]}"; do
+  name="$(basename "$conflict")"
+  work="$(mktemp -d "$state/work.XXXXXX")"
+  mkdir "$work/keep"
+  cp -p -- "$db" "$work/keep/before-merge.kdbx"
+  cp -p -- "$conflict" "$work/keep/$name"
+  cp -p -- "$db" "$work/merged.kdbx"
+
+  # Merge into a copy, then check that the copy opens.
+  printf '%s\n' "$password" |
+    keepassxc-cli merge -q -s "$work/merged.kdbx" "$work/keep/$name"
+  printf '%s\n' "$password" |
+    keepassxc-cli db-info -q "$work/merged.kdbx" >/dev/null
+
+  # Stop if the database changed in the meantime. The next start tries again.
+  cmp -s "$db" "$work/keep/before-merge.kdbx" ||
+    { echo "The database changed during the merge."; exit 1; }
+
+  # Keep both versions first, then replace the database.
+  mv -- "$work/keep" "$archive/$(date +%Y-%m-%d_%H-%M-%S)_${work##*.}"
+  cmp -s "$work/merged.kdbx" "$db" || mv -- "$work/merged.kdbx" "$db"
+  rm -- "$conflict"
+  rm -rf -- "$work"
+  work=""
+  notify "Merged $name. Both old versions are in $archive"
+done
