@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs restic with the settings for the KeePass backup.
+export RESTIC_REPOSITORY="sftp:keepass-backup:restic-keepass"
+export RESTIC_PASSWORD_COMMAND="secret-tool lookup service keepass-restic"
+exec restic "$@"

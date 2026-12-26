@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up KeePass to the Server
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/keepass-backup
+Restart=on-failure
+RestartSec=1h

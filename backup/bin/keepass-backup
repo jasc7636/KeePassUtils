@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Backs up the KeePass database and removes old backups.
+set -euo pipefail
+
+finish() {
+  local status=$?
+  if (( status != 0 )); then
+    notify-send --app-name="KeePass" "KeePass backup" \
+      "The backup did not work. Run: journalctl --user -u keepass-backup" || true
+  fi
+}
+trap finish EXIT
+
+restic="$HOME/.local/bin/keepass-restic"
+[[ -s "$HOME/sync/keepass/Passwords.kdbx" ]] ||
+  { echo "The database is missing."; exit 1; }
+
+"$restic" unlock
+"$restic" backup --tag keepass --exclude '.syncthing.*' \
+  "$HOME/sync/keepass" "$HOME/backups/keepass"
+"$restic" forget --tag keepass --keep-weekly 4 --keep-within-monthly 6m --prune
+"$restic" check --read-data
