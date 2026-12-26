@@ -52,13 +52,13 @@ systemctl --user enable --now syncthing.service
 #### Set up the Merge
 1. Copy `merge/bin` to `~/.local/bin`. Replace the name for the password database file if needed
 ```bash
-cp -r merge/bin ~/.local/bin
+cp -r merge/bin/* ~/.local/bin
 chmod 700 ~/.local/bin/keepass-{merge,start,conflict-check}
 ```
 2. Turn on the conflict notifications
 ```bash
 mkdir -p ~/.config/systemd/user
-cp -r merge/services ~/.config/systemd/user
+cp -r merge/services/* ~/.config/systemd/user
 
 systemctl --user daemon-reload
 systemctl --user enable --now keepass-conflict.path
@@ -95,7 +95,7 @@ secret-tool store --label="KeePass backup password" service keepass-restic
 ```
 7. Copy the backup scripts from `backup/bin` to `~/.local/bin`
 ```bash
-cp -r backup/bin ~/.local/bin
+cp -r backup/bin/* ~/.local/bin
 chmod 700 ~/.local/bin/keepass-restic ~/.local/bin/keepass-backup
 ```
 8. Create the first backup and check that no errors occured
@@ -106,7 +106,7 @@ chmod 700 ~/.local/bin/keepass-restic ~/.local/bin/keepass-backup
 ```
 9. Create and start the backup service
 ```bash
-cp -r merge/services ~/.config/systemd/user
+cp -r merge/services/* ~/.config/systemd/user
 
 systemctl --user daemon-reload
 systemctl --user enable --now keepass-backup.timer
